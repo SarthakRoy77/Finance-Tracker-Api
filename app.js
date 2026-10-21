@@ -3,7 +3,7 @@ let cookieParser = require('cookie-parser')
 let cors = require('cors');
 let indexRouter = require('./routes/index');
 let usersRouter = require('./routes/users');
-let verifyToken = require('./middleware/verifyToken.js');
+
 const port = 8000
 const app = express();
 
