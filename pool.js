@@ -1,7 +1,7 @@
-const sql = require('mysql2/promise')
+const { Pool } = require('pg')
 require('dotenv').config()
 
-const pool = sql.createPool({
+const pool = new Pool({
     host: process.env.HOST,
     user: process.env.USER,
     password: process.env.PASSWORD,

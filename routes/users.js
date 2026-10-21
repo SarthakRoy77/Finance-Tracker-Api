@@ -20,12 +20,15 @@ router.post('/register', async function(req, res, next) {
 
     let hashedPass = await bcrypt.hash(password, 10);
 
-    const [result] = await pool.query("INSERT INTO users(name, password) VALUES (?, ?)", [name, hashedPass]);
+    const result = await pool.query(
+      "INSERT INTO users(name, password) VALUES ($1, $2) RETURNING id",
+      [name, hashedPass]
+    );
 
     return res.status(200).json({
       success: true,
       message: "User registered successfully",
-      userId: result.insertId
+      userId: result.rows[0].id
     });
 
   } catch (err) {
@@ -50,13 +53,13 @@ router.post('/login/:id', async function(req, res, next) {
       return res.status(400).json({ success: false, message: "Please enter the password to login" });
     }
 
-    const [user] = await pool.query("SELECT * FROM users WHERE id = ?", [id]);
+    const result = await pool.query("SELECT * FROM users WHERE id = $1", [id]);
 
-    if (user.length === 0) {
+    if (result.rows.length === 0) {
       return res.status(404).json({ success: false, message: `User with id ${id} not found! Please enter a valid ID!` });
     }
 
-    const userInfo = user[0];
+    const userInfo = result.rows[0];
 
     if (await bcrypt.compare(pass, userInfo.password) === false) {
       return res.status(403).json({ success: false, message: "Invalid Password! Please Try Again" });
@@ -101,13 +104,13 @@ router.post('/login', async function(req, res, next) {
       return res.status(400).json({ success: false, message: "Please enter the password to login" });
     }
 
-    const [user] = await pool.query("SELECT * FROM users WHERE name = ?", [username]);
+    const result = await pool.query("SELECT * FROM users WHERE name = $1", [username]);
 
-    if (user.length === 0) {
+    if (result.rows.length === 0) {
       return res.status(404).json({ success: false, message: `User with the username ${username} not found! Please enter a valid ID!` });
     }
 
-    const userInfo = user[0];
+    const userInfo = result.rows[0];
 
     if (await bcrypt.compare(pass, userInfo.password) === false) {
       return res.status(403).json({ success: false, message: "Invalid Password! Please Try Again" });
