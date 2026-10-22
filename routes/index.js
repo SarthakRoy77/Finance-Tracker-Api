@@ -3,14 +3,8 @@ let router = express.Router();
 let verifyToken = require('../middleware/verifyToken.js');
 let pool = require('../pool.js');
 
-// Add expenses 
-router.post('/add', verifyToken, async function(req, res, next) {
-    try {
-        if (!req.verifiedData) {
-            return res.status(403).json({success: false, message: "Unauthorized access! Please provide a valid token to access this route!"});
-        }
-
-        const monthsDict = {
+//Universal dictionary for months
+const monthsDict = {
             0: "January",
             1: "February",
             2: "March",
@@ -24,6 +18,14 @@ router.post('/add', verifyToken, async function(req, res, next) {
             10: "November",
             11: "December"
         }
+
+// Add expenses 
+router.post('/add', verifyToken, async function(req, res, next) {
+    try {
+        if (!req.verifiedData) {
+            return res.status(403).json({success: false, message: "Unauthorized access! Please provide a valid token to access this route!"});
+        }
+
         const currentMonth = monthsDict[new Date().getMonth()];
         const user_id = req.verifiedData.user_id;
         const expenseName = req.body.expenseName;
@@ -56,6 +58,84 @@ router.post('/add', verifyToken, async function(req, res, next) {
         next(error);
     }
 
+});
+
+//Get all expenses for a user
+router.get('/get-all', verifyToken, async function(req, res, next) {
+    try {
+        if (!req.verifiedData) {
+            return res.status(403).json({success: false, message: "Unauthorized access! Please provide a valid token to access this route!"});
+        }
+
+        const user_id = req.verifiedData.user_id;
+
+        const result = await pool.query(
+            "SELECT * FROM expenses WHERE user_id = $1",
+            [user_id]
+        );
+
+        if (!result.rows[0]) {
+            return res.status(400).json({success: false, message: "No expenses found for this user!"}); 
+        }
+
+        res.status(200).json({success: true, expenses: result.rows[0]});
+    }
+    catch (error) {
+        next(error);
+    }
+});
+
+router.get('/get-by-month/:month', verifyToken, async function(req, res, next) {
+    try {
+        if (!req.verifiedData) {
+            return res.status(403).json({success: false, message: "Unauthorized access! Please provide a valid token to access this route!"});
+        }
+
+        const user_id = req.verifiedData.user_id;
+
+        const result = await pool.query(
+            "SELECT * FROM expenses WHERE user_id = $1 AND month = $2",
+            [user_id, monthsDict[req.params.month]]
+        );
+
+        if (!result.rows[0]) {
+            return res.status(400).json({success: false, message: `No expenses found for this user in ${monthsDict[req.params.month]}!`}); 
+        }
+
+        res.status(200).json({success: true, expenses: result.rows[0]});
+    }
+    catch (error) {
+        next(error);
+    }
+});
+
+router.get('/get-by-limit/:limit', verifyToken, async function(req, res, next) {
+    try {
+        if (!req.verifiedData) {
+            return res.status(403).json({success: false, message: "Unauthorized access! Please provide a valid token to access this route!"});
+        }
+
+        const limit = Number(req.params.limit);
+        if (!Number.isFinite(limit) || limit <= 0) {
+            return res.status(400).json({success: false, message: "Please provide a valid positive expense limit!"});
+        }
+
+        const user_id = req.verifiedData.user_id;
+
+        const result = await pool.query(
+            "SELECT * FROM expenses WHERE user_id = $1 AND expense_amount <= $2",
+            [user_id, limit]
+        );
+
+        if (!result.rows[0]) {
+            return res.status(400).json({success: false, message: "No expenses found for this user!"});
+        }
+
+        res.status(200).json({success: true, expenses: result.rows});
+    }
+    catch (error) {
+        next(error);
+    }
 });
 
 module.exports = router;
