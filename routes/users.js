@@ -74,7 +74,7 @@ router.post('/login/:id', async function(req, res, next) {
 
     res.cookie("token", token, {
       httpOnly: true,
-      secure: true
+      secure: false
     });
 
     return res.status(200).json({

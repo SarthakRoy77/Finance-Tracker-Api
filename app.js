@@ -12,9 +12,9 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 
-// app.use('/api', verifyToken, indexRouter);
+app.use('/api', indexRouter);
 app.use('/api', usersRouter);
 
 app.listen(port, () => {
-  `Listening at port ${port}`
+  console.log(`Listening at port ${port}`)
 })

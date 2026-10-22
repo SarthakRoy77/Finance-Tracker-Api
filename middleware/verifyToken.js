@@ -12,6 +12,7 @@ const verifyToken = (req, res, next) => {
             return res.status(403).send("We have trouble authorizing you! Please Login correctly")
         }
 
+        next();
     } catch(err) {
         next(err);
     }
