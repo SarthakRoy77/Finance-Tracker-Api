@@ -48,7 +48,7 @@ router.post('/add', verifyToken, async function(req, res, next) {
             [user_id, currentMonth, expenseName, expenseAmount]
         );
 
-        if (result.rowsCount ===0) {
+        if (result.rowCount ===0) {
             return res.status(500).json({success: false, message: "Error in adding the expense! Please try again!"});
         }
 
@@ -75,10 +75,10 @@ router.get('/get-all', verifyToken, async function(req, res, next) {
         );
 
         if (!result.rows[0]) {
-            return res.status(400).json({success: false, message: "No expenses found for this user!"}); 
+            return res.status(404).json({success: false, message: "No expenses found for this user!"}); 
         }
 
-        res.status(200).json({success: true, expenses: result.rows[0]});
+        res.status(200).json({success: true, expenses: result.rows});
     }
     catch (error) {
         next(error);
@@ -99,10 +99,10 @@ router.get('/get-by-month/:month', verifyToken, async function(req, res, next) {
         );
 
         if (!result.rows[0]) {
-            return res.status(400).json({success: false, message: `No expenses found for this user in ${monthsDict[req.params.month]}!`}); 
+            return res.status(404).json({success: false, message: `No expenses found for this user in ${monthsDict[req.params.month]}!`}); 
         }
 
-        res.status(200).json({success: true, expenses: result.rows[0]});
+        res.status(200).json({success: true, expenses: result.rows});
     }
     catch (error) {
         next(error);
@@ -128,7 +128,7 @@ router.get('/get-by-limit/:limit', verifyToken, async function(req, res, next) {
         );
 
         if (!result.rows[0]) {
-            return res.status(400).json({success: false, message: "No expenses found for this user!"});
+            return res.status(404).json({success: false, message: `No expenses found for this user under or equal to ${limit} in terms of amount!`});
         }
 
         res.status(200).json({success: true, expenses: result.rows});
@@ -137,5 +137,50 @@ router.get('/get-by-limit/:limit', verifyToken, async function(req, res, next) {
         next(error);
     }
 });
+
+router.put('/update/:id', verifyToken, async function(req, res, next) {
+    try {
+        if (!req.verifiedData) {
+            return res.status(403).json({success: false, message: "Unauthorized access! Please provide a valid token to access this route!"});
+        }
+
+        const user_id = req.verifiedData.user_id;
+
+        const originalExpense = await pool.query(
+            "SELECT * FROM expenses WHERE user_id = $1 AND id = $2",
+            [user_id, req.params.id]
+        );
+
+        if (!originalExpense.rows[0]) {
+            return res.status(400).json({success: false, message: `No expenses found for this user with ID ${req.params.id}!`});
+        }
+
+        if (!req.body.expenseAmount || isNaN(req.body.expenseAmount) || req.body.expenseAmount <= 0) {
+            req.body.expenseAmount = originalExpense.rows[0].expense_amount;
+        }
+
+        if (!req.body.expenseName) {
+            req.body.expenseName = originalExpense.rows[0].expense_name;
+        }
+
+        if (!req.body.expenseName || !req.body.expenseAmount) {
+            return res.status(400).json({success: false, message: "Please provide either expense name or amount!"});     
+        }
+        const result = await pool.query(
+            "UPDATE expenses SET expense_amount = $1, expense_name = $2 WHERE user_id = $3 AND id = $4 RETURNING *",
+            [req.body.expenseAmount, req.body.expenseName, user_id, req.params.id]
+        );
+
+        if (!result.rows[0]) {
+            return res.status(400).json({success: false, message: `No expenses found for this user with ID ${req.params.id}!`});
+        }
+
+        res.status(200).json({success: true, expenses: result.rows[0]});
+    }
+    catch (error) {
+        next(error);
+    }
+});
+
 
 module.exports = router;

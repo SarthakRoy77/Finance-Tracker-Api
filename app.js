@@ -1,7 +1,7 @@
 let express = require('express');
 let cookieParser = require('cookie-parser')
 let cors = require('cors');
-let indexRouter = require('./routes/index');
+let indexRouter = require('./routes/expenses');
 let usersRouter = require('./routes/users');
 
 const port = 8000
