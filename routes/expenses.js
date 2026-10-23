@@ -182,5 +182,32 @@ router.put('/update/:id', verifyToken, async function(req, res, next) {
     }
 });
 
+router.delete('/delete/:id', verifyToken, async function(req, res, next) {
+    try {
+        if (!req.verifiedData) {
+            return res.status(403).json({success: false, message: "Unauthorized access! Please provide a valid token to access this route!"});
+        }
+
+        const user_id = req.verifiedData.user_id;
+        const result = await pool.query(
+            "SELECT * FROM expenses WHERE user_id = $1 AND id = $2",
+            [user_id, req.params.id]
+        );
+
+        if (!result.rows[0]) {
+            return res.status(400).json({success: false, message: `No expenses found for this user with ID ${req.params.id}!`});
+        }
+        
+        await pool.query(
+            "DELETE FROM expenses WHERE user_id = $1 AND id = $2 RETURNING *",
+            [user_id, req.params.id]
+        );
+
+        res.status(200).json({success: true, message: `Expense with ID ${req.params.id} deleted successfully!`});
+    }
+    catch (error) {
+        next(error);
+    }
+});
 
 module.exports = router;
